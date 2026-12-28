@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" role="img" aria-label="A cyan spacecraft above an illuminated orbital dock">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#05091e"/><stop offset=".65" stop-color="#172353"/><stop offset="1" stop-color="#101733"/></linearGradient>
+    <radialGradient id="neb"><stop stop-color="#554dc0" stop-opacity=".65"/><stop offset="1" stop-color="#332579" stop-opacity="0"/></radialGradient>
+    <linearGradient id="metal" x2=".8" y2="1"><stop stop-color="#e6faff"/><stop offset=".3" stop-color="#789cba"/><stop offset=".55" stop-color="#314d71"/><stop offset="1" stop-color="#12243f"/></linearGradient>
+    <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d3ffff"/><stop offset=".35" stop-color="#00d9f5"/><stop offset="1" stop-color="#155caa"/></linearGradient>
+    <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#00e5ff" stop-opacity="0"/><stop offset=".7" stop-color="#00e5ff" stop-opacity=".5"/><stop offset="1" stop-color="#e2ffff"/></linearGradient>
+    <filter id="glow" x="-60%" y="-80%" width="220%" height="260%"><feGaussianBlur stdDeviation="5"/></filter>
+    <pattern id="stars" width="131" height="93" patternUnits="userSpaceOnUse"><g fill="#b7daff"><circle cx="12" cy="15" r="1"/><circle cx="76" cy="32" r=".8"/><circle cx="112" cy="74" r="1.4"/><circle cx="38" cy="66" r=".6"/><circle cx="99" cy="8" r=".6"/></g></pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h960v360H0z"/>
+  <ellipse cx="630" cy="100" rx="350" ry="155" fill="url(#neb)"/>
+  <path fill="url(#stars)" d="M0 0h960v285H0z"/>
+  <path d="M-30 213Q130 85 337 161L399 193Q171 119-30 250z" fill="#283a70"/>
+  <path d="M-30 213Q130 85 337 161" fill="none" stroke="#6c8fcc" stroke-width="3" opacity=".7"/>
+  <path d="M0 264L270 221l218-12 218 12 254 43v96H0z" fill="#111a34"/>
+  <g fill="none" stroke="#40517b" stroke-width="2">
+    <path d="M0 286l310-56m-214 130 261-130m-25 130 83-130m145 130-32-130m247 130L622 230m338 96L677 230"/>
+    <path d="M0 293q480-83 960 0M0 332q480-110 960 0"/>
+  </g>
+  <ellipse cx="520" cy="275" rx="247" ry="47" fill="#152641" stroke="#526991" stroke-width="5"/>
+  <ellipse cx="520" cy="272" rx="218" ry="36" fill="none" stroke="#00dfff" stroke-width="5" filter="url(#glow)"/>
+  <ellipse cx="520" cy="272" rx="218" ry="36" fill="none" stroke="#40e9ff" stroke-width="2" stroke-dasharray="34 9"/>
+  <ellipse cx="520" cy="272" rx="165" ry="25" fill="none" stroke="#516b94" stroke-width="2"/>
+  <g transform="translate(520 155) rotate(-13)">
+    <path d="M-35 50l-9 66 20-13 12-51m29 1 13 57 16 6-8-65" fill="url(#beam)" opacity=".8"/>
+    <path d="M0-106l31 72 97 91-13 12-80-22L0 66-35 47l-80 22-13-12 97-91z" fill="#0a142c" stroke="#4a779d" stroke-width="4"/>
+    <path d="M-26-28l-99 82 77-21 37-37zM26-28l99 82-77-21-37-37z" fill="url(#metal)" stroke="#a5d7eb" stroke-width="2"/>
+    <path d="M-40-9l-63 52 49-17 29-29zM40-9l63 52-49-17-29-29z" fill="#193450" stroke="#497699" stroke-width="2"/>
+    <path d="M-104 48l48-15m160 15L56 33" stroke="#00e5ff" stroke-width="4"/>
+    <path d="M0-108l22 70 13 73L17 60 0 67l-17-7-18-25 13-73z" fill="url(#metal)" stroke="#b7e8f8" stroke-width="2.5"/>
+    <path d="M0-81l13 48-5 24-8 11-8-11-5-24z" fill="url(#glass)" stroke="#b3f8ff" stroke-width="2"/>
+    <path d="M0-66v46" stroke="#e4ffff" stroke-width="2" opacity=".8"/>
+    <path d="M-19 5l8 38L0 53l11-10 8-38M0 10v38" fill="none" stroke="#263f61" stroke-width="3"/>
+    <g fill="#0b213b" stroke="#6d9ab5" stroke-width="2"><path d="M-34 16l12 2 1 39-13-3z"/><path d="M34 16l-12 2-1 39 13-3z"/></g>
+    <g stroke="#64f6ff" stroke-width="4"><path d="M-31 55l8 2M31 55l-8 2"/></g>
+  </g>
+  <path d="M24 22h90m-90 0v30m912-30h-90m90 0v30" stroke="#4a7c9d" stroke-width="2" fill="none"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="body" x2=".8" y2="1"><stop stop-color="#fff0e8"/>
+      <stop offset=".24" stop-color="#aa9279"/><stop offset="1" stop-color="#423d41"/></linearGradient>
+      <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#fff5e8"/>
+      <stop offset=".45" stop-color="#aa9279"/><stop offset="1" stop-color="#423d41"/></linearGradient>
+    </defs>
+    <style>path{fill:url(#body);stroke:#423d41;stroke-width:2;stroke-linejoin:round}
+    .plate{fill:#423d41;stroke:#aa9279;stroke-width:1.5}
+    .core{fill:url(#glass);stroke:#ffe6e2;stroke-width:1.5}
+    .light{fill:none;stroke:#ffe7d5;stroke-width:2;stroke-linecap:round}</style>
+    
+      <path d="M45 5 70 12 89 30 96 54 79 79 54 95 29 87 9 68 5 40 22 17Z"/>
+      <path class="plate" d="m14 36 18-15 16 5-8 18-20 5z m40 27 20-12 15 7-15 20-18 6z"/>
+      <g fill="#51474a" stroke="#c1a58a"><ellipse cx="34" cy="36" rx="10" ry="7"/><ellipse cx="66" cy="67" rx="12" ry="8"/><ellipse cx="66" cy="28" rx="6" ry="4"/></g>
+      <path class="light" d="m15 57 21 8 10-5 8 11m-4-44 5 12 12 5"/>
+    </svg>

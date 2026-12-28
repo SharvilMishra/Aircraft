@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="body" x2=".8" y2="1"><stop stop-color="#fff0e8"/>
+      <stop offset=".24" stop-color="#ff3857"/><stop offset="1" stop-color="#61152e"/></linearGradient>
+      <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#fff5e8"/>
+      <stop offset=".45" stop-color="#ff3857"/><stop offset="1" stop-color="#61152e"/></linearGradient>
+    </defs>
+    <style>path{fill:url(#body);stroke:#61152e;stroke-width:2;stroke-linejoin:round}
+    .plate{fill:#61152e;stroke:#ff3857;stroke-width:1.5}
+    .core{fill:url(#glass);stroke:#ffe6e2;stroke-width:1.5}
+    .light{fill:none;stroke:#ffe7d5;stroke-width:2;stroke-linecap:round}</style>
+    
+      <path d="M20 13H80L94 28V70L77 86H23L6 70V28Z"/>
+      <path class="plate" d="M13 28h19v44H13zm55 0h19v44H68zM36 17h28v13H36z"/>
+      <path class="core" d="m38 35 12-7 12 7v31L50 78 38 66z"/>
+      <path class="light" d="M18 36h9m-9 10h9m-9 10h9m46-20h9m-9 10h9m-9 10h9"/>
+    </svg>

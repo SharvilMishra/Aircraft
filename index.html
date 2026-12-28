@@ -111,6 +111,10 @@
         </button>
       </header>
 
+      <div class="dock-banner" role="img" aria-label="Spacecraft hovering above an orbital dock">
+        <div class="dock-caption"><span>ORBITAL DOCK</span><strong>Flight operations</strong></div>
+      </div>
+
       <!-- Profile Card -->
       <div class="glass p-4 flex items-center gap-4">
         <div id="profile-avatar" class="w-14 h-14 rounded-full flex items-center justify-center font-display font-bold text-xl bg-gradient-to-br from-purple to-mauve text-accent">
@@ -361,13 +365,13 @@
       <!-- Toggles -->
       <div class="glass p-4 flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <span class="text-sm">Sound Effects</span>
+          <span class="setting-label"><span data-vs-icon="sound"></span> Sound Effects</span>
           <button id="btn-sfx-toggle" class="toggle-btn" data-on="false" aria-label="Toggle sound effects">
             <div class="toggle-knob" id="sfx-knob"></div>
           </button>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-sm">Vibration</span>
+          <span class="setting-label"><span data-vs-icon="vibration"></span> Vibration</span>
           <button id="btn-vib-toggle" class="toggle-btn" data-on="false" aria-label="Toggle vibration">
             <div class="toggle-knob" id="vib-knob"></div>
           </button>
@@ -438,6 +442,7 @@
   <div id="toast" class="toast"></div>
 
   <!-- Game Logic -->
+  <script src="icons.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
