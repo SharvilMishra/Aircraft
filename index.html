@@ -193,18 +193,19 @@
 
   <!-- ==================== AIRCRAFT HANGAR SCREEN ==================== -->
   <section id="aircraft-screen" class="screen">
-    <div class="flex-1 flex flex-col px-4 py-4 gap-3 overflow-y-auto">
-      <header class="flex items-center gap-3">
+    <div class="hangar-content flex-1 flex flex-col px-4 py-4 gap-3 overflow-y-auto">
+      <header class="hangar-header flex items-center gap-3">
         <button id="btn-hangar-back" class="w-10 h-10 flex items-center justify-center rounded-lg bg-mauve/25" aria-label="Back">
           <i class="fas fa-chevron-left text-lavender"></i>
         </button>
-        <h1 class="font-display text-lg font-bold text-lavender">HANGAR & UPGRADES</h1>
-        <div class="ml-auto flex items-center gap-1">
+        <h1 class="font-display text-lg font-bold text-lavender">HANGAR</h1>
+        <button id="btn-open-upgrades" class="btn-primary hangar-upgrade-link text-xs px-3 py-2 ml-auto"><i class="fas fa-wrench mr-1"></i>UPGRADE SHIP</button>
+        <div class="flex items-center gap-1">
           <i class="fas fa-coins text-sm text-gold"></i>
           <span class="font-display font-bold text-sm text-gold" id="hangar-cash">0</span>
         </div>
       </header>
-      <div id="aircraft-list" class="flex flex-col gap-3 pb-6">
+      <div id="aircraft-list" class="hangar-sections">
         <!-- Aircraft cards injected by JS -->
       </div>
     </div>

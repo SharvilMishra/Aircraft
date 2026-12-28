@@ -511,3 +511,52 @@ button, input {
     padding: 28px;
   }
 }
+
+/* Hangar and ship systems */
+.hangar-content {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 36px);
+  gap: 22px;
+}
+.hangar-header {
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #303c62;
+}
+.hangar-header h1 { letter-spacing: .12em; }
+.hangar-upgrade-link { white-space: nowrap; }
+.hangar-sections { display: flex; flex-direction: column; gap: 28px; padding-bottom: 32px; }
+.hangar-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.section-kicker { color: #64dceb; font: 700 .7rem 'Orbitron', monospace; letter-spacing: .16em; }
+.hangar-section-heading h2 { color: #edf8ff; font: 700 clamp(1.3rem, 3vw, 2rem) 'Orbitron', monospace; margin: 5px 0; }
+.hangar-section-heading p, .aircraft-card p { color: #b2bfdc; font-size: 1rem; }
+.upgrade-panel { padding: clamp(16px, 3vw, 26px); border: 1px solid #28536a; border-radius: 18px; background: linear-gradient(135deg, #14283e, #131b35 65%); }
+.upgrade-total, .skin-equipped { color: #75edfa; border: 1px solid #287286; background: #123747; padding: 7px 11px; border-radius: 8px; font: 600 .7rem 'Orbitron', monospace; white-space: nowrap; }
+.upgrade-grid, .skin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; }
+.upgrade-card { display: flex; flex-direction: column; gap: 10px; background: #101a30; border: 1px solid #34425e; border-top: 2px solid var(--upgrade-color); border-radius: 12px; padding: 15px; }
+.upgrade-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #edf8ff; }
+.upgrade-card-head strong { font-size: 1.05rem; }
+.upgrade-card-head span, .upgrade-benefit { color: var(--upgrade-color); font-weight: 700; }
+.upgrade-card-head span { font-size: .75rem; white-space: nowrap; }
+.upgrade-card .stat-fill { background: var(--upgrade-color); }
+.upgrade-card small { color: #a6b3ce; }
+.upgrade-buy { width: 100%; margin-top: auto; padding: 10px; }
+.upgrade-buy:disabled, .aircraft-card button:disabled { opacity: .55; cursor: not-allowed; }
+.skin-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.skin-grid .aircraft-card { padding: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 9px; cursor: default; }
+.skin-art { display: grid; place-items: center; height: 145px; border-radius: 10px; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--skin-color) 20%, #111a30), #10182b 75%); }
+.skin-art .ship-icon { width: 128px; height: 128px; border: 0; background: none; }
+.skin-grid h3 { color: var(--skin-color); font: 700 .9rem 'Orbitron', monospace; }
+.skin-grid .aircraft-card p { font-size: .9rem; }
+.skin-grid button, .skin-equipped { margin-top: auto; text-align: center; }
+@media (max-width: 520px) {
+  .hangar-header { gap: 8px; }
+  .hangar-header h1 { font-size: 1rem; }
+  .hangar-upgrade-link { order: 4; width: 100%; }
+  .hangar-header > div { margin-left: auto; }
+  .hangar-section-heading { align-items: flex-start; }
+  .skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skin-art { height: 105px; }
+  .skin-art .ship-icon { width: 94px; height: 94px; }
+}

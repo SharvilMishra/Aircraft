@@ -47,7 +47,7 @@ function getShipStats(){const u=getUpgrades();return{dmg:1+u.dmg*UPGRADE_INFO.dm
 const SHIP_ART=new Image();
 SHIP_ART.src='ships-atlas.png';
 const SHIP_ART_CROPS=[[0,0,360,793],[350,0,370,793],[700,0,390,793],[1080,0,420,793],[1490,0,493,793]];
-SHIP_ART.onload=()=>document.querySelectorAll('.ship-icon').forEach((cv,i)=>drawShip(cv.getContext('2d'),32,32,1.35,SHIPS[i].color,SHIPS[i].accent,i));
+SHIP_ART.onload=()=>document.querySelectorAll('.ship-icon').forEach((cv,i)=>{const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);drawShip(cx,cv.width/2,cv.height*.46,cv.width/128*1.65,SHIPS[i].color,SHIPS[i].accent,i)});
 
 /* ===== ENEMY DEFINITIONS ===== */
 const ED={basic:{sp:2,sz:14,col:'#ff5252',sh:false,sc:10},zigzag:{sp:1.5,sz:14,col:'#e040fb',sh:false,sc:15,amp:50,fr:.03},
@@ -171,24 +171,34 @@ function renderLevels(){
 }
 
 function renderHangar(){
-  const c=$('aircraft-list');c.innerHTML='';$('hangar-cash').textContent=P.cash.toLocaleString();
-  const u=getUpgrades(),stats=getShipStats();
-  c.innerHTML=`<section class="glass p-4"><div class="flex items-center justify-between mb-2"><div><p class="font-display font-bold text-accent">SHIP UPGRADES</p><p class="text-xs text-mauve">Permanent upgrades apply to every skin.</p></div><span class="font-display text-xs text-lavender">${UPGRADE_KEYS.reduce((n,k)=>n+u[k],0)}/${UPGRADE_KEYS.length*UPGRADE_MAX}</span></div><div class="flex flex-col gap-3">${UPGRADE_KEYS.map(k=>{const m=UPGRADE_INFO[k],cost=300*(u[k]+1),maxed=u[k]>=UPGRADE_MAX;return`<div class="upgrade-row flex items-center gap-3"><div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${m.name}</span><span class="font-display text-xs" style="color:${m.color}">LV ${u[k]}/${UPGRADE_MAX} · ${stats[k].toFixed(2)}x</span></div><div class="stat-bar mt-1"><div class="stat-fill" style="width:${u[k]/UPGRADE_MAX*100}%;background:${m.color}"></div></div></div><button class="btn-gold upgrade-buy text-xs px-3 py-2 ${!maxed&&P.cash>=cost?'':'opacity-40 pointer-events-none'}" data-upgrade="${k}" ${maxed||P.cash<cost?'disabled':''}>${maxed?'MAX':`<i class="fas fa-coins mr-1"></i>${cost}`}</button></div>`}).join('')}</div></section><p class="font-display text-xs font-bold text-mauve px-1 mt-1">SHIP SKINS <span class="font-body font-normal">· cosmetic only</span></p>`;
-  SHIPS.forEach((s,i)=>{
-    const own=P.owned.includes(i),sel=P.sel===i,buy=!own&&P.cash>=s.cost;
-    c.innerHTML+=`<div class="aircraft-card glass p-4 ${sel?'selected':''} ${!own?'locked':''}" data-i="${i}">
-      <div class="flex items-center gap-3 mb-3">
-        <canvas class="ship-icon" width="64" height="64" aria-label="${s.name} preview"></canvas>
-        <div class="flex-1"><p class="font-display font-bold text-sm" style="color:${s.color}">${s.name}</p>
-          <p class="text-xs text-mauve">${s.finish}</p></div>
-        ${sel?'<span class="font-display text-xs font-bold text-accent">EQUIPPED</span>':''}</div>
-      <p class="text-xs text-mauve mb-3">Cosmetic paint and hull style. Ship performance is upgraded above.</p>
-      ${!own?`<button class="btn-gold w-full text-xs ${buy?'':'opacity-40 pointer-events-none'}" data-buy="${i}" ${buy?'':'disabled'}><i class="fas fa-lock-open mr-1"></i>UNLOCK SKIN — ${s.cost.toLocaleString()}</button>`:''}
-      ${own&&!sel?`<button class="btn-secondary w-full text-xs" data-sel="${i}">EQUIP SKIN</button>`:''}</div>`;
-  });
-  c.querySelectorAll('.ship-icon').forEach((cv,i)=>drawShip(cv.getContext('2d'),32,32,1.55,SHIPS[i].color,SHIPS[i].accent,i));
-  c.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const i=+b.dataset.buy;if(P.cash>=SHIPS[i].cost){P.cash-=SHIPS[i].cost;P.owned.push(i);P.sel=i;saveP();cloudSave();renderHangar();refreshDash();toast(SHIPS[i].name+' unlocked!','var(--success)')}}));
-  c.querySelectorAll('[data-sel]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();P.sel=+b.dataset.sel;saveP();cloudSave();renderHangar();toast('Aircraft selected','var(--accent)')}));
+  const c=$('aircraft-list'),u=getUpgrades(),stats=getShipStats();
+  $('hangar-cash').textContent=P.cash.toLocaleString();
+  const upgrades=UPGRADE_KEYS.map(k=>{
+    const m=UPGRADE_INFO[k],cost=300*(u[k]+1),maxed=u[k]>=UPGRADE_MAX;
+    return `<article class="upgrade-card" style="--upgrade-color:${m.color}">
+      <div class="upgrade-card-head"><strong>${m.name}</strong><span>LV ${u[k]}/${UPGRADE_MAX}</span></div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${u[k]/UPGRADE_MAX*100}%"></div></div>
+      <p class="upgrade-benefit">${stats[k].toFixed(2)}x ${maxed?'· Maximum level':`→ ${(stats[k]+m.step).toFixed(2)}x`}</p>
+      <button class="btn-gold upgrade-buy" data-upgrade="${k}" ${maxed||P.cash<cost?'disabled':''}>${maxed?'MAX LEVEL':`UPGRADE · ${cost.toLocaleString()} CR`}</button>
+      ${!maxed&&P.cash<cost?'<small>More credits required</small>':''}</article>`;
+  }).join('');
+  const skins=SHIPS.map((s,i)=>{
+    const own=P.owned.includes(i),sel=P.sel===i;
+    return `<article class="aircraft-card glass ${sel?'selected':''}" style="--skin-color:${s.color}">
+      <div class="skin-art"><canvas class="ship-icon" width="128" height="128" aria-label="${s.name} preview"></canvas></div>
+      <h3>${s.name}</h3><p>${s.finish}</p>
+      ${sel?'<span class="skin-equipped">EQUIPPED</span>':own?`<button class="btn-secondary" data-sel="${i}">EQUIP SKIN</button>`:`<button class="btn-gold" data-buy="${i}" ${P.cash<s.cost?'disabled':''}>UNLOCK · ${s.cost.toLocaleString()} CR</button>`}
+    </article>`;
+  }).join('');
+  c.innerHTML=`<section id="upgrade-panel" class="upgrade-panel">
+    <div class="hangar-section-heading"><div><span class="section-kicker">SHIP SYSTEMS</span><h2>Ship upgrades</h2><p>Permanent improvements for every skin.</p></div>
+    <span class="upgrade-total">${UPGRADE_KEYS.reduce((n,k)=>n+u[k],0)}/20 levels</span></div>
+    <div class="upgrade-grid">${upgrades}</div></section>
+    <section class="skins-panel"><div class="hangar-section-heading"><div><span class="section-kicker">CUSTOMIZATION</span><h2>Ship skins</h2><p>Choose your ship’s appearance.</p></div></div>
+    <div class="skin-grid">${skins}</div></section>`;
+  c.querySelectorAll('.ship-icon').forEach((cv,i)=>drawShip(cv.getContext('2d'),64,59,1.65,SHIPS[i].color,SHIPS[i].accent,i));
+  c.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.buy;if(!P.owned.includes(i)&&P.cash>=SHIPS[i].cost){P.cash-=SHIPS[i].cost;P.owned.push(i);P.sel=i;saveP();cloudSave();renderHangar();refreshDash();toast(SHIPS[i].name+' unlocked!','var(--success)')}}));
+  c.querySelectorAll('[data-sel]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.sel;if(!P.owned.includes(i))return;P.sel=i;saveP();cloudSave();renderHangar();toast('Skin equipped','var(--accent)')}));
   c.querySelectorAll('[data-upgrade]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.upgrade,level=getUpgrades()[k],cost=300*(level+1);if(level>=UPGRADE_MAX||P.cash<cost)return;P.cash-=cost;P.upgrades={...getUpgrades(),[k]:level+1};saveP();cloudSave();renderHangar();refreshDash();toast(`${UPGRADE_INFO[k].name} upgraded to level ${level+1}`,'var(--success)')}));
 }
 
@@ -444,13 +454,14 @@ function bind(){
 
   $('btn-continue').onclick=()=>{if(P.level<=CFG.MAX_LVL&&!(P.level===CFG.MAX_LVL&&P.stage>=CFG.STAGES))showPrestage(P.level,P.stage);else toast('All missions complete!','var(--gold)')};
   $('btn-levels').onclick=()=>{renderLevels();showScr('level-select-screen')};
-  $('btn-hangar').onclick=()=>{renderHangar();showScr('aircraft-screen')};
+  $('btn-hangar').onclick=()=>{renderHangar();showScr('aircraft-screen');setTimeout(()=>document.getElementById('aircraft-list')?.scrollTo({top:0}),200)};
   $('btn-profile').onclick=()=>{renderProfProg();showScr('profile-screen')};
   $('btn-logout').onclick=doLogout;
   $('btn-settings').onclick=()=>showScr('settings-screen');
 
   $('btn-levels-back').onclick=()=>showScr('dashboard-screen');
   $('btn-hangar-back').onclick=()=>showScr('dashboard-screen');
+  $('btn-open-upgrades').onclick=()=>document.getElementById('upgrade-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
   $('btn-prestage-back').onclick=()=>{renderLevels();showScr('level-select-screen')};
   $('btn-profile-back').onclick=()=>showScr('dashboard-screen');
   $('btn-settings-back').onclick=()=>showScr('dashboard-screen');
