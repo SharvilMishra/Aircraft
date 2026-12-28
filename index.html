@@ -49,8 +49,33 @@
   <!-- Background Starfield Canvas -->
   <canvas id="starfield-bg" aria-hidden="true"></canvas>
 
+  <!-- ==================== CINEMATIC BOOT ==================== -->
+  <section id="loading-screen" class="screen active cinematic-loader" aria-label="Loading Void Striker">
+    <div class="loader-vignette" aria-hidden="true"></div>
+    <button id="btn-skip-intro" class="loader-skip">SKIP INTRO <span>›</span></button>
+    <div class="loader-copy">
+      <p class="loader-kicker">OUTER RIM · DEFENSE NETWORK 07</p>
+      <h1>VOID <span>STRIKER</span></h1>
+      <p class="loader-subtitle">THE FRONTIER IS UNDER ATTACK</p>
+    </div>
+    <div class="loader-battle" aria-hidden="true">
+      <div class="loader-planet"></div>
+      <div class="loader-orbit orbit-one"></div><div class="loader-orbit orbit-two"></div>
+      <img class="loader-mothership" src="art/mothership.png" alt="">
+      <img class="loader-escort escort-one" src="art/basic.png" alt="">
+      <img class="loader-escort escort-two" src="art/scout-alt.png" alt="">
+      <canvas id="loader-ship" width="180" height="180"></canvas>
+      <div class="loader-engine-flare"></div>
+    </div>
+    <div class="loader-footer">
+      <div class="loader-status"><span class="loader-live-dot"></span><span id="loader-status-text">CALIBRATING FLIGHT SYSTEMS</span><span class="loader-percent" id="loader-percent">00%</span></div>
+      <div class="loader-track"><div class="loader-progress"></div></div>
+      <p>INITIALIZING COMBAT INTERFACE <span>·</span> STAND BY, PILOT</p>
+    </div>
+  </section>
+
   <!-- ==================== LOGIN SCREEN ==================== -->
-  <section id="login-screen" class="screen active" role="main">
+  <section id="login-screen" class="screen" role="main">
     <div class="flex-1 flex flex-col items-center justify-center px-6 py-10 gap-6">
 
       <!-- Logo -->
@@ -289,6 +314,7 @@
         <span class="hud-heart" aria-hidden="true">♥</span>
         <span class="hud-heart" aria-hidden="true">♥</span>
         <span class="hud-heart" aria-hidden="true">♥</span>
+        <span id="hud-hp-value" class="hud-hp-value" aria-hidden="true">3,000 / 3,000 HP</span>
       </div>
 
       <!-- Wave Info & Buffs -->

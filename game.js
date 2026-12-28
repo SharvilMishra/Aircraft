@@ -29,7 +29,7 @@ async function cloudLoad(){
 /* ===== CONFIG ===== */
 const CFG={MAX_LVL:10,STAGES:5,
   REWARDS:[{min:0,max:2,base:100,bM:50},{min:3,max:5,base:150,bM:75},{min:6,max:8,base:200,bM:100},{min:9,max:10,base:250,bM:50}],
-  NO_HIT:50,SPD_B:25,BUFF_DR:.25,BUFF_DUR:4000,P_HP:100,P_DMG:10,P_FR:180,P_SPD:5,INV:1000};
+  NO_HIT:50,SPD_B:25,BUFF_DR:.25,BUFF_DUR:4000,P_HP:3000,P_DPS:1500,E_HP:10000,E_DPS:300,M_HP:100000,M_BASE_HP:55000,M_SHIELD:45000,M_DPS:450,P_FR:180,P_SPD:5,INV:1000};
 
 /* ===== AIRCRAFT ===== */
 const SHIPS=[
@@ -44,16 +44,17 @@ const UPGRADE_INFO={dmg:{name:'Weapon Damage',step:.2,unit:'x',color:'#ff5252'},
 const UPGRADE_MAX=5;
 function getUpgrades(){return Object.fromEntries(UPGRADE_KEYS.map(k=>[k,Math.max(0,Math.min(UPGRADE_MAX,Number(P.upgrades?.[k])||0))]))}
 function getShipStats(){const u=getUpgrades();return{dmg:1+u.dmg*UPGRADE_INFO.dmg.step,fr:1+u.fr*UPGRADE_INFO.fr.step,hp:1+u.hp*UPGRADE_INFO.hp.step,spd:1+u.spd*UPGRADE_INFO.spd.step}}
+function getPlayerDps(stats=getShipStats()){return CFG.P_DPS*stats.dmg*stats.fr}
 const SHIP_ART=new Image();
 SHIP_ART.src='ships-atlas.png';
 const SHIP_ART_CROPS=[[0,0,360,793],[350,0,370,793],[700,0,390,793],[1080,0,420,793],[1490,0,493,793]];
 SHIP_ART.onload=()=>document.querySelectorAll('.ship-icon').forEach((cv,i)=>{const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);drawShip(cx,cv.width/2,cv.height*.46,cv.width/128*1.65,SHIPS[i].color,SHIPS[i].accent,i)});
 
 /* ===== ENEMY DEFINITIONS ===== */
-const ED={basic:{sp:2,sz:14,col:'#ff5252',sh:false,sc:10},zigzag:{sp:1.5,sz:14,col:'#e040fb',sh:false,sc:15,amp:50,fr:.03},
-  asteroid:{sp:1.65,sz:20,col:'#9b8b78',sh:false,sc:18,amp:24,fr:.018},
-  shooter:{sp:1.2,sz:18,col:'#ff6e40',sh:true,fR:2200,sc:25},tank:{sp:.8,sz:24,col:'#ff1744',sh:false,sc:30},
-  mothership:{sp:.4,sz:56,col:'#c52c62',sh:true,fR:900,sc:200}};
+const ED={basic:{sp:2,sz:14,col:'#ff5252',sh:false,sc:10,dps:CFG.E_DPS},zigzag:{sp:1.5,sz:14,col:'#e040fb',sh:false,sc:15,amp:50,fr:.03,dps:CFG.E_DPS},
+  asteroid:{sp:1.65,sz:20,col:'#9b8b78',sh:false,sc:18,amp:24,fr:.018,dps:CFG.E_DPS},
+  shooter:{sp:1.2,sz:18,col:'#ff6e40',sh:true,fR:2200,sc:25,dps:CFG.E_DPS},tank:{sp:.8,sz:24,col:'#ff1744',sh:false,sc:30,dps:CFG.E_DPS},
+  mothership:{sp:.4,sz:56,col:'#c52c62',sh:true,fR:900,sc:200,dps:CFG.M_DPS}};
 const ENEMY_ART=Object.fromEntries(Object.keys(ED).map(type=>{
   const image=new Image();image.src='art/'+type+'.png';return [type,image];
 }));
@@ -123,8 +124,9 @@ class StarsBG{
 let _tt;function toast(m,c){const t=$('toast');t.textContent=m;t.style.borderColor=c||'#535c91';t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2200)}
 
 /* ===== SCREEN MANAGER ===== */
-let curScr='login-screen';
+let curScr='loading-screen',landingTarget='login-screen',introTimer=0,introDone=false;
 function showScr(id){const c=$(curScr);if(c)c.classList.add('fading');setTimeout(()=>{if(c)c.classList.remove('active','fading');const n=$(id);if(n)n.classList.add('active');curScr=id},180)}
+function finishLandingIntro(){if(introDone)return;introDone=true;clearTimeout(introTimer);introTimer=0;if(curScr==='loading-screen')showScr(landingTarget)}
 
 /* ===== PERSISTENCE ===== */
 function defP(){return{name:'Pilot',email:'',level:0,stage:0,cash:0,totalCash:0,cleared:0,owned:[0],sel:0,upgrades:{dmg:0,fr:0,hp:0,spd:0},created:Date.now(),lastLogin:Date.now()}}
@@ -136,7 +138,7 @@ let P=loadP();
 async function authOK(user,name){
   sfx.init();if(name)P.name=name;if(user&&user.email)P.email=user.email;
   P.lastLogin=Date.now();if(!P.created)P.created=Date.now();saveP();
-  const cl=await cloudLoad();if(cl){Object.assign(P,cl);saveP()}refreshDash();showScr('dashboard-screen');
+  const cl=await cloudLoad();if(cl){Object.assign(P,cl);saveP()}refreshDash();landingTarget='dashboard-screen';showScr('dashboard-screen');
 }
 async function doLogin(e,p,n){
   sfx.init();if(fbReady){try{const r=await fbAuth.signInWithEmailAndPassword(e,p);await authOK(r.user,n);return}catch(x){toast(x.message,'var(--danger)');return}}
@@ -167,9 +169,9 @@ function getWaves(lv,st){
   const d=lv+st*.2,w=[];const wc=st===4?4:3;
   for(let i=0;i<wc;i++){
     const boss=st===4&&i===3,en=[];
-    if(boss){en.push({t:'mothership',hp:Math.floor(20+lv*12)});for(let j=0;j<2+Math.floor(lv/3);j++)en.push({t:'basic',hp:Math.floor(1+d*.3)})}
+    if(boss){en.push({t:'mothership',hp:CFG.M_BASE_HP,shield:CFG.M_SHIELD});for(let j=0;j<2+Math.floor(lv/3);j++)en.push({t:'basic',hp:Math.floor(CFG.E_HP*(1+d*.3))})}
     else{const cnt=3+Math.floor(d*.7)+i,types=['basic'];if(lv>=2)types.push('zigzag');if(lv>=3)types.push('asteroid');if(lv>=4)types.push('shooter');if(lv>=6)types.push('tank');
-      for(let j=0;j<cnt;j++){const t=types[Math.floor(Math.random()*types.length)];en.push({t,hp:Math.floor(({basic:1,zigzag:1,asteroid:3,shooter:2,tank:4})[t]*(1+d*.3))})}}
+      for(let j=0;j<cnt;j++){const t=types[Math.floor(Math.random()*types.length)];en.push({t,hp:Math.floor(CFG.E_HP*({basic:1,zigzag:1,asteroid:3,shooter:2,tank:4})[t]*(1+d*.3))})}}
     w.push(en);
   }return w;
 }
@@ -231,7 +233,7 @@ function renderHangar(){
     </article>`;
   }).join('');
   c.innerHTML=`<section id="upgrade-panel" class="upgrade-panel">
-    <div class="hangar-section-heading"><div><span class="section-kicker">SHIP SYSTEMS</span><h2>Ship upgrades</h2><p>Permanent improvements for every skin.</p></div>
+    <div class="hangar-section-heading"><div><span class="section-kicker">SHIP SYSTEMS</span><h2>Ship upgrades</h2><p>Weapon output: ${Math.round(getPlayerDps(stats)).toLocaleString()} DPS · Permanent improvements for every skin.</p></div>
     <span class="upgrade-total">${UPGRADE_KEYS.reduce((n,k)=>n+u[k],0)}/20 levels</span></div>
     <div class="upgrade-grid">${upgrades}</div></section>
     <section class="skins-panel"><div class="hangar-section-heading"><div><span class="section-kicker">CUSTOMIZATION</span><h2>Ship skins</h2><p>Choose your ship’s appearance.</p></div></div>
@@ -309,7 +311,7 @@ class Game{
   }
   init(lv,st){
     this.rs();this.lv=lv;this.stageIndex=st;const sh=SHIPS[P.sel],stats=getShipStats();
-    this.p={x:this.w/2,y:this.h-100,hp:3,mhp:3,dmg:CFG.P_DMG*stats.dmg,fr:CFG.P_FR/stats.fr,spd:CFG.P_SPD*stats.spd,col:sh.color,acc:sh.accent,id:sh.id,ft:0,inv:0,invDur:CFG.INV*stats.hp,buffs:[]};
+    this.p={x:this.w/2,y:this.h-100,hp:CFG.P_HP,mhp:CFG.P_HP,dmg:CFG.P_DPS*CFG.P_FR/2000*stats.dmg,fr:CFG.P_FR/stats.fr,spd:CFG.P_SPD*stats.spd,col:sh.color,acc:sh.accent,id:sh.id,ft:0,inv:0,invDur:CFG.INV*stats.hp,buffs:[]};
     this.updatePlayerHealth();
     this.en=[];this.pb=[];this.eb=[];this.fx=[];this.bd=[];this.trailTime=0;
     this.waves=getWaves(lv,st);this.wi=0;this.sq=[];this.spawnTimer=0;this.stageIndex=st;this.wavePending=false;this.waveTimer=0;this.hits=0;this.t0=Date.now();this.state='playing';this.shk=0;
@@ -322,7 +324,7 @@ class Game{
     $('hud-wave').textContent=`WAVE ${this.wi+1}/${this.waves.length}`;
   }
   spawn(d){
-    const e=ED[d.t],margin=Math.min(e.sz+4,this.w*.2),en={t:d.t,x:margin+Math.random()*Math.max(1,this.w-2*margin),y:-e.sz,hp:d.hp,mhp:d.hp,sp:e.sp+this.lv*.05,sz:e.sz,col:e.col,sh:e.sh,fR:e.fR||0,fT:e.fR||0,sc:e.sc,amp:Math.min(e.amp||0,this.w*.28),frq:e.fr||0,ph:Math.random()*6.28,rot:Math.random()*6.28,rotSp:(Math.random()*.9+.35)*(Math.random()<.5?-1:1),bx:0};
+    const e=ED[d.t],margin=Math.min(e.sz+4,this.w*.2),en={t:d.t,x:margin+Math.random()*Math.max(1,this.w-2*margin),y:-e.sz,hp:d.hp,mhp:d.hp,shield:d.shield||0,mshield:d.shield||0,dps:e.dps,sp:e.sp+this.lv*.05,sz:e.sz,col:e.col,sh:e.sh,fR:e.fR||0,fT:e.fR||0,sc:e.sc,amp:Math.min(e.amp||0,this.w*.28),frq:e.fr||0,ph:Math.random()*6.28,rot:Math.random()*6.28,rotSp:(Math.random()*.9+.35)*(Math.random()<.5?-1:1),bx:0};
     en.artVariant=ENEMY_VARIANT_ART[d.t]?Math.floor(Math.random()*ENEMY_VARIANT_ART[d.t].length):0;
     en.bx=en.x;this.en.push(en);
   }
@@ -359,8 +361,8 @@ class Game{
       else if(e.t==='shooter'){e.y+=e.sp*60*dt;if(e.y>this.h*.25)e.sp=Math.max(0,e.sp-.02*60*dt)}
       else e.y+=e.sp*60*dt;
       if(e.sh){e.fT-=dt*1000;if(e.fT<=0&&e.y>0){e.fT=e.fR;
-        if(e.t==='mothership'){for(let a=-3;a<=3;a++){const an=Math.PI/2+a*.19;this.eb.push({x:e.x,y:e.y+e.sz*.72,vx:Math.cos(an)*3,vy:Math.sin(an)*3,r:4,col:'#ff477e'})}}
-        else{const dx=p.x-e.x,dy=p.y-e.y,d=Math.max(1,Math.sqrt(dx*dx+dy*dy));this.eb.push({x:e.x,y:e.y+e.sz,vx:dx/d*2.5,vy:dy/d*2.5,r:3,col:'#ff6e40'})}}}
+        if(e.t==='mothership'){const volley=e.dps*(e.fR/1000)/7;for(let a=-3;a<=3;a++){const an=Math.PI/2+a*.19;this.eb.push({x:e.x,y:e.y+e.sz*.72,vx:Math.cos(an)*3,vy:Math.sin(an)*3,r:4,col:'#ff477e',dmg:volley})}}
+        else{const dx=p.x-e.x,dy=p.y-e.y,d=Math.max(1,Math.sqrt(dx*dx+dy*dy));this.eb.push({x:e.x,y:e.y+e.sz,vx:dx/d*2.5,vy:dy/d*2.5,r:3,col:'#ff6e40',dmg:e.dps*(e.fR/1000)})}}}
     }
     this.en=this.en.filter(e=>e.y<this.h+60);
     // Drops
@@ -383,20 +385,20 @@ class Game{
     // Player bullets vs enemies
     for(let i=this.pb.length-1;i>=0;i--){const b=this.pb[i];
       for(let j=this.en.length-1;j>=0;j--){const e=this.en[j],dx=b.x-e.x,dy=b.y-e.y;
-        if(dx*dx+dy*dy<(b.r+e.sz)*(b.r+e.sz)){this.pb.splice(i,1);e.hp-=b.d;this.sparks(b.x,b.y,'#ffd27a',7,Math.PI/2);sfx.play('hit');
+        if(dx*dx+dy*dy<(b.r+e.sz)*(b.r+e.sz)){this.pb.splice(i,1);this.damageEnemy(e,b.d);this.sparks(b.x,b.y,'#ffd27a',7,Math.PI/2);sfx.play('hit');
           if(e.hp<=0){this.boom(e.x,e.y,e.col,e.t==='mothership'?30:e.t==='asteroid'?18:12);sfx.play('explode');if(Math.random()<CFG.BUFF_DR)this.drop(e.x,e.y);this.en.splice(j,1);
             if(e.t==='mothership'){this.en=[];this.sq=[];this.eb=[];this.win();return}}break}}}
     // Enemy bullets vs player
     if(p.inv<=0)for(let i=this.eb.length-1;i>=0;i--){const b=this.eb[i],dx=b.x-p.x,dy=b.y-p.y;
       if(dx*dx+dy*dy<(b.r+12)*(b.r+12)){this.eb.splice(i,1);if(sh){this.sparks(b.x,b.y,'#70baff',10);this.ring(b.x,b.y,'#70baff',20,.22);continue}
         this.sparks(b.x,b.y,'#ffae66',14);
-        p.hp--;p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
+        p.hp-=b.dmg??CFG.E_DPS;p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
         $('game-screen').classList.add('screen-shake');setTimeout(()=>$('game-screen').classList.remove('screen-shake'),300);
         if(p.hp<=0){this.lose();return}}}
     // Enemies vs player
     if(p.inv<=0)for(let j=this.en.length-1;j>=0;j--){const e=this.en[j],dx=e.x-p.x,dy=e.y-p.y;
-      if(dx*dx+dy*dy<(e.sz+12)*(e.sz+12)){if(sh){e.hp-=5;if(e.hp<=0){this.boom(e.x,e.y,e.col,12);this.en.splice(j,1);sfx.play('explode');if(e.t==='mothership'){this.en=[];this.sq=[];this.eb=[];this.win();return}}continue}
-        this.sparks(p.x,p.y,'#ffae66',18);p.hp--;p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
+      if(dx*dx+dy*dy<(e.sz+12)*(e.sz+12)){if(sh){this.damageEnemy(e,5);if(e.hp<=0){this.boom(e.x,e.y,e.col,12);this.en.splice(j,1);sfx.play('explode');if(e.t==='mothership'){this.en=[];this.sq=[];this.eb=[];this.win();return}}continue}
+        this.sparks(p.x,p.y,'#ffae66',18);p.hp-=e.dps; p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
         $('game-screen').classList.add('screen-shake');setTimeout(()=>$('game-screen').classList.remove('screen-shake'),300);
         if(p.hp<=0){this.lose();return}}}
     // Buff pickups
@@ -408,11 +410,13 @@ class Game{
     if(this.fx.length>=700)this.fx.shift();
     this.fx.push({...effect,age:0});
   }
+  damageEnemy(e,damage){const shieldDamage=Math.min(e.shield||0,damage);e.shield=(e.shield||0)-shieldDamage;e.hp-=damage-shieldDamage}
   updatePlayerHealth(){
     const hud=$('hud-hearts');if(!hud)return;
-    const hp=Math.max(0,this.p.hp),mhp=this.p.mhp;
-    hud.setAttribute('aria-label',`Hull integrity: ${hp} of ${mhp} hearts`);
-    [...hud.children].forEach((heart,i)=>heart.classList.toggle('is-lost',i>=hp));
+    const hp=Math.max(0,this.p.hp),mhp=this.p.mhp,heartUnit=mhp/3;
+    hud.setAttribute('aria-label',`Hull integrity: ${Math.ceil(hp)} of ${mhp} HP`);
+    const value=$('hud-hp-value');if(value)value.textContent=`${Math.ceil(hp).toLocaleString()} / ${mhp.toLocaleString()} HP`;
+    [...hud.children].forEach((heart,i)=>{const fill=Math.max(0,Math.min(1,(hp-i*heartUnit)/heartUnit));heart.style.setProperty('--heart-fill',`${fill*100}%`);heart.classList.toggle('is-lost',fill===0)});
   }
   sparks(x,y,c,n,direction=null){
     for(let i=0;i<n;i++){
@@ -547,14 +551,19 @@ class Game{
       cx.shadowBlur=0;cx.fillStyle='#521c3a';cx.fillRect(-.52*s,-.12*s,1.04*s,.38*s);cx.fillStyle='#ff709b';
       for(const x of [-.72,-.48,-.24,0,.24,.48,.72]){cx.beginPath();cx.arc(x*s,.13*s,Math.max(2,s*.035),0,6.28);cx.fill()}
       cx.fillStyle='#251329';cx.fillRect(-.16*s,-.68*s,.32*s,.55*s);cx.fillStyle='#ffd2e0';cx.fillRect(-.055*s,-.63*s,.11*s,.46*s);
-      cx.fillStyle='#180a12';cx.fillRect(-s,s+8,2*s,5);cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-s,s+8,2*s*Math.max(0,e.hp/e.mhp),5);
     }
     this.drawEnemyHealth(cx,e);cx.restore();
   }
   drawEnemyHealth(cx,e){
-    const w=Math.max(22,e.sz*1.65),h=e.t==='mothership'?5:3,y=e.sz+8;
+    const w=e.t==='mothership'?Math.min(this.w*.8,Math.max(170,e.sz*3)):Math.max(30,e.sz*2.2),h=e.t==='mothership'?6:4,y=e.sz+9;
+    const total=e.mhp+e.mshield,shieldW=total?w*e.shield/total:0,hullW=total?w*e.hp/total:0;
     cx.save();cx.shadowBlur=0;cx.fillStyle='rgba(12,8,22,.88)';cx.fillRect(-w/2,y,w,h);
-    cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-w/2,y,w*Math.max(0,e.hp/e.mhp),h);cx.restore();
+    if(shieldW>0){cx.fillStyle='#41c9ff';cx.fillRect(-w/2,y,shieldW,h)}
+    cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-w/2+shieldW,y,hullW,h);cx.restore();
+    if(e.t==='mothership'){
+      cx.save();cx.shadowBlur=0;cx.fillStyle='#d6e7ff';cx.font='600 7px Orbitron, monospace';cx.textAlign='center';
+      cx.fillText(`SHIELD ${Math.ceil(e.shield).toLocaleString()}  ·  HULL ${Math.ceil(e.hp).toLocaleString()}`,0,y-3);cx.restore();
+    }
   }
   pause(){if(this.state!=='playing')return;this.state='paused';bgm.pause();cancelAnimationFrame(this.raf);$('pause-overlay').classList.remove('hidden')}
   resume(){$('pause-overlay').classList.add('hidden');this.state='playing';bgm.play();this.lt=performance.now();this.raf=requestAnimationFrame(t=>this.loop(t))}
@@ -618,7 +627,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   (function a(t){starsBg.up(Math.min((t-lt)/1000,.05));lt=t;requestAnimationFrame(a)})(lt);
   bind();
   loadAudioPrefs();syncAudioToggles();
-  if(P.email){refreshDash();showScr('dashboard-screen')}
+  if(P.email){refreshDash();landingTarget='dashboard-screen'}
+  const loaderCanvas=$('loader-ship');if(loaderCanvas)drawShip(loaderCanvas.getContext('2d'),90,90,2,SHIPS[0].color,SHIPS[0].accent,0);
+  $('btn-skip-intro').onclick=finishLandingIntro;
+  const loaderStart=performance.now();
+  (function loaderTick(now){
+    if(curScr!=='loading-screen')return;
+    const pct=Math.min(100,Math.floor((now-loaderStart)/2700*100));$('loader-percent').textContent=String(pct).padStart(2,'0')+'%';
+    $('loader-status-text').textContent=pct<32?'CALIBRATING FLIGHT SYSTEMS':pct<68?'SCANNING OUTER RIM':'WEAPONS ONLINE · PILOT LINK READY';
+    if(pct<100)requestAnimationFrame(loaderTick);
+  })(loaderStart);
+  introTimer=setTimeout(finishLandingIntro,2900);
   if(FB_CONFIG.apiKey)loadFirebase().then(()=>{if(fbReady){
     fbAuth.onAuthStateChanged(async u=>{if(u){const c=await cloudLoad();if(c){Object.assign(P,c);saveP();refreshDash()}}});
     fbAuth.getRedirectResult().then(async r=>{if(r.user)await authOK(r.user,r.user.displayName)}).catch(()=>{});
