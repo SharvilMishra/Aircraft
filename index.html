@@ -284,9 +284,11 @@
         </div>
       </div>
 
-      <!-- Health Bar -->
-      <div class="hud-bar-bg mb-1">
-        <div class="hud-bar-fill" id="hud-health" style="width:100%;background:linear-gradient(90deg,var(--danger),var(--success))"></div>
+      <!-- Player Hull -->
+      <div id="hud-hearts" class="hud-hearts mb-1" role="img" aria-label="Hull integrity: 3 of 3 hearts">
+        <span class="hud-heart" aria-hidden="true">♥</span>
+        <span class="hud-heart" aria-hidden="true">♥</span>
+        <span class="hud-heart" aria-hidden="true">♥</span>
       </div>
 
       <!-- Wave Info & Buffs -->
@@ -368,6 +370,12 @@
           <span class="setting-label"><span data-vs-icon="sound"></span> Sound Effects</span>
           <button id="btn-sfx-toggle" class="toggle-btn" data-on="false" aria-label="Toggle sound effects">
             <div class="toggle-knob" id="sfx-knob"></div>
+          </button>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="setting-label"><span data-vs-icon="sound"></span> Background Music</span>
+          <button id="btn-music-toggle" class="toggle-btn" data-on="true" aria-label="Toggle background music">
+            <div class="toggle-knob" id="music-knob"></div>
           </button>
         </div>
         <div class="flex items-center justify-between">

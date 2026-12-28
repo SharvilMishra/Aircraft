@@ -278,19 +278,9 @@ button, input {
   min-height: 42px;
 }
 
-.hud-bar-bg {
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(7, 15, 43, 0.6);
-  overflow: hidden;
-  border: 1px solid rgba(83, 92, 145, 0.3);
-}
-
-.hud-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.2s ease;
-}
+.hud-hearts { display: flex; align-items: center; gap: 5px; min-height: 22px; }
+.hud-heart { color: #ff5277; font-size: 21px; line-height: 1; text-shadow: 0 0 9px #ff315966; transition: color .18s, opacity .18s, transform .18s; }
+.hud-heart.is-lost { color: #626982; opacity: .45; text-shadow: none; transform: scale(.88); }
 
 /* ==================== BUFF INDICATORS ==================== */
 .buff-indicator {

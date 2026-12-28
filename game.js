@@ -84,6 +84,33 @@ class Sfx{
 }
 const sfx=new Sfx();
 
+/* ===== AMBIENT GAME MUSIC ===== */
+class Bgm{
+  constructor(){this.on=true;this.nodes=[];this.timer=0}
+  play(){
+    if(!this.on||!sfx.c||this.timer)return;
+    const c=sfx.c;this.nodes=[];
+    const chords=[[110,164.81,220,329.63],[87.31,130.81,196,261.63],[98,146.83,196,293.66],[73.42,110,164.81,220]];
+    let step=0;
+    const setChord=()=>{
+      if(!this.on)return;
+      const now=c.currentTime,notes=chords[step++%chords.length];
+      this.nodes.forEach((n,i)=>{const f=notes[i%notes.length];n.frequency.setTargetAtTime(f,now,.8)});
+    };
+    chords[0].forEach((f,i)=>{
+      const o=c.createOscillator(),g=c.createGain();o.type=i===0?'triangle':'sine';o.frequency.value=f;
+      g.gain.value=i===0?.022:.009;o.connect(g);g.connect(c.destination);o.start();this.nodes.push(o);
+    });
+    this.timer=setInterval(setChord,4200);
+  }
+  stop(){if(this.timer){clearInterval(this.timer);this.timer=0}this.nodes.forEach(o=>{try{o.stop()}catch(e){}});this.nodes=[]}
+  pause(){this.stop()}
+}
+const bgm=new Bgm();
+function loadAudioPrefs(){try{const p=JSON.parse(localStorage.getItem('vs_audio'));if(p){sfx.on=!!p.sfx;bgm.on=p.music!==false}}catch(e){}}
+function saveAudioPrefs(){localStorage.setItem('vs_audio',JSON.stringify({sfx:sfx.on,music:bgm.on}))}
+function syncAudioToggles(){[['btn-sfx-toggle',sfx.on],['btn-music-toggle',bgm.on]].forEach(([id,on])=>{const b=$(id);if(b){b.dataset.on=String(on);b.setAttribute('aria-pressed',String(on))}})}
+
 /* ===== STARFIELD BACKGROUND ===== */
 class StarsBG{
   constructor(cv){this.c=cv;this.x=cv.getContext('2d');this.s=[];this.rs();
@@ -282,7 +309,8 @@ class Game{
   }
   init(lv,st){
     this.rs();this.lv=lv;this.stageIndex=st;const sh=SHIPS[P.sel],stats=getShipStats();
-    this.p={x:this.w/2,y:this.h-100,hp:CFG.P_HP*stats.hp,mhp:CFG.P_HP*stats.hp,dmg:CFG.P_DMG*stats.dmg,fr:CFG.P_FR/stats.fr,spd:CFG.P_SPD*stats.spd,col:sh.color,acc:sh.accent,id:sh.id,ft:0,inv:0,buffs:[]};
+    this.p={x:this.w/2,y:this.h-100,hp:3,mhp:3,dmg:CFG.P_DMG*stats.dmg,fr:CFG.P_FR/stats.fr,spd:CFG.P_SPD*stats.spd,col:sh.color,acc:sh.accent,id:sh.id,ft:0,inv:0,invDur:CFG.INV*stats.hp,buffs:[]};
+    this.updatePlayerHealth();
     this.en=[];this.pb=[];this.eb=[];this.fx=[];this.bd=[];this.trailTime=0;
     this.waves=getWaves(lv,st);this.wi=0;this.sq=[];this.spawnTimer=0;this.stageIndex=st;this.wavePending=false;this.waveTimer=0;this.hits=0;this.t0=Date.now();this.state='playing';this.shk=0;
     this.gs=[];for(let l=0;l<3;l++)for(let i=0;i<30;i++)this.gs.push({x:Math.random()*this.w,y:Math.random()*this.h,r:Math.random()*(.4+l*.5)+.2,v:1+l*1.5});
@@ -343,8 +371,9 @@ class Game{
     this.gs.forEach(s=>{s.y+=s.v*60*dt;if(s.y>this.h){s.y=0;s.x=Math.random()*this.w}});
     // Collisions
     this.col(aMul);
-    // Health
-    $('hud-health').style.width=Math.max(0,p.hp/p.mhp*100)+'%';
+    if(this.state!=='playing')return;
+    // Hull hearts
+    this.updatePlayerHealth();
     // Wave done
     if(this.sq.length===0&&this.en.length===0&&!this.wavePending){this.wavePending=true;this.waveTimer=.8}
     if(this.wavePending){this.waveTimer-=dt;if(this.waveTimer<=0){this.wi++;if(this.wi<this.waves.length)this.nextWave();else this.win()}}
@@ -355,18 +384,19 @@ class Game{
     for(let i=this.pb.length-1;i>=0;i--){const b=this.pb[i];
       for(let j=this.en.length-1;j>=0;j--){const e=this.en[j],dx=b.x-e.x,dy=b.y-e.y;
         if(dx*dx+dy*dy<(b.r+e.sz)*(b.r+e.sz)){this.pb.splice(i,1);e.hp-=b.d;this.sparks(b.x,b.y,'#ffd27a',7,Math.PI/2);sfx.play('hit');
-          if(e.hp<=0){this.boom(e.x,e.y,e.col,e.t==='mothership'?30:e.t==='asteroid'?18:12);sfx.play('explode');if(Math.random()<CFG.BUFF_DR)this.drop(e.x,e.y);this.en.splice(j,1)}break}}}
+          if(e.hp<=0){this.boom(e.x,e.y,e.col,e.t==='mothership'?30:e.t==='asteroid'?18:12);sfx.play('explode');if(Math.random()<CFG.BUFF_DR)this.drop(e.x,e.y);this.en.splice(j,1);
+            if(e.t==='mothership'){this.en=[];this.sq=[];this.eb=[];this.win();return}}break}}}
     // Enemy bullets vs player
     if(p.inv<=0)for(let i=this.eb.length-1;i>=0;i--){const b=this.eb[i],dx=b.x-p.x,dy=b.y-p.y;
       if(dx*dx+dy*dy<(b.r+12)*(b.r+12)){this.eb.splice(i,1);if(sh){this.sparks(b.x,b.y,'#70baff',10);this.ring(b.x,b.y,'#70baff',20,.22);continue}
         this.sparks(b.x,b.y,'#ffae66',14);
-        p.hp-=15;p.inv=CFG.INV;this.hits++;this.shk=300;sfx.play('phit');
+        p.hp--;p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
         $('game-screen').classList.add('screen-shake');setTimeout(()=>$('game-screen').classList.remove('screen-shake'),300);
         if(p.hp<=0){this.lose();return}}}
     // Enemies vs player
     if(p.inv<=0)for(let j=this.en.length-1;j>=0;j--){const e=this.en[j],dx=e.x-p.x,dy=e.y-p.y;
-      if(dx*dx+dy*dy<(e.sz+12)*(e.sz+12)){if(sh){e.hp-=5;if(e.hp<=0){this.boom(e.x,e.y,e.col,12);this.en.splice(j,1);sfx.play('explode')}continue}
-        this.sparks(p.x,p.y,'#ffae66',18);p.hp-=25;p.inv=CFG.INV;this.hits++;this.shk=300;sfx.play('phit');
+      if(dx*dx+dy*dy<(e.sz+12)*(e.sz+12)){if(sh){e.hp-=5;if(e.hp<=0){this.boom(e.x,e.y,e.col,12);this.en.splice(j,1);sfx.play('explode');if(e.t==='mothership'){this.en=[];this.sq=[];this.eb=[];this.win();return}}continue}
+        this.sparks(p.x,p.y,'#ffae66',18);p.hp--;p.inv=p.invDur;this.hits++;this.shk=300;sfx.play('phit');
         $('game-screen').classList.add('screen-shake');setTimeout(()=>$('game-screen').classList.remove('screen-shake'),300);
         if(p.hp<=0){this.lose();return}}}
     // Buff pickups
@@ -377,6 +407,12 @@ class Game{
     // Bound visual work during large waves. Older effects expire first.
     if(this.fx.length>=700)this.fx.shift();
     this.fx.push({...effect,age:0});
+  }
+  updatePlayerHealth(){
+    const hud=$('hud-hearts');if(!hud)return;
+    const hp=Math.max(0,this.p.hp),mhp=this.p.mhp;
+    hud.setAttribute('aria-label',`Hull integrity: ${hp} of ${mhp} hearts`);
+    [...hud.children].forEach((heart,i)=>heart.classList.toggle('is-lost',i>=hp));
   }
   sparks(x,y,c,n,direction=null){
     for(let i=0;i<n;i++){
@@ -483,10 +519,7 @@ class Game{
     const art=ENEMY_VARIANT_ART[e.t]?.[e.artVariant]||ENEMY_ART[e.t];
     if(art?.complete&&art.naturalWidth){
       const size=s*2.35;cx.drawImage(art,-size/2,-size/2,size,size);cx.shadowBlur=0;
-      if(e.t==='mothership'){
-        cx.fillStyle='#180a12';cx.fillRect(-s,s+8,2*s,5);
-        cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-s,s+8,2*s*Math.max(0,e.hp/e.mhp),5);
-      }
+      this.drawEnemyHealth(cx,e);
       cx.restore();return;
     }
     const poly=pts=>{cx.beginPath();pts.forEach(([x,y],i)=>i?cx.lineTo(x*s,y*s):cx.moveTo(x*s,y*s));cx.closePath();cx.fillStyle=e.col;cx.fill();cx.strokeStyle='#ffffff88';cx.lineWidth=1.2;cx.stroke()};
@@ -516,20 +549,25 @@ class Game{
       cx.fillStyle='#251329';cx.fillRect(-.16*s,-.68*s,.32*s,.55*s);cx.fillStyle='#ffd2e0';cx.fillRect(-.055*s,-.63*s,.11*s,.46*s);
       cx.fillStyle='#180a12';cx.fillRect(-s,s+8,2*s,5);cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-s,s+8,2*s*Math.max(0,e.hp/e.mhp),5);
     }
-    cx.restore();
+    this.drawEnemyHealth(cx,e);cx.restore();
   }
-  pause(){if(this.state!=='playing')return;this.state='paused';cancelAnimationFrame(this.raf);$('pause-overlay').classList.remove('hidden')}
-  resume(){$('pause-overlay').classList.add('hidden');this.state='playing';this.lt=performance.now();this.raf=requestAnimationFrame(t=>this.loop(t))}
+  drawEnemyHealth(cx,e){
+    const w=Math.max(22,e.sz*1.65),h=e.t==='mothership'?5:3,y=e.sz+8;
+    cx.save();cx.shadowBlur=0;cx.fillStyle='rgba(12,8,22,.88)';cx.fillRect(-w/2,y,w,h);
+    cx.fillStyle=e.hp>e.mhp*.3?'#ff6c98':'#ff3159';cx.fillRect(-w/2,y,w*Math.max(0,e.hp/e.mhp),h);cx.restore();
+  }
+  pause(){if(this.state!=='playing')return;this.state='paused';bgm.pause();cancelAnimationFrame(this.raf);$('pause-overlay').classList.remove('hidden')}
+  resume(){$('pause-overlay').classList.add('hidden');this.state='playing';bgm.play();this.lt=performance.now();this.raf=requestAnimationFrame(t=>this.loop(t))}
   cleanInputs(){window.removeEventListener('keydown',this.keyDown);window.removeEventListener('keyup',this.keyUp);this.keys.clear();this.tt=null}
-  quit(){this.state='idle';cancelAnimationFrame(this.raf);this.cleanInputs();$('pause-overlay').classList.add('hidden');renderLevels();showScr('level-select-screen')}
+  quit(){this.state='idle';bgm.stop();cancelAnimationFrame(this.raf);this.cleanInputs();$('pause-overlay').classList.add('hidden');renderLevels();showScr('level-select-screen')}
   win(){
-    this.state='idle';cancelAnimationFrame(this.raf);this.cleanInputs();sfx.play('win');
+    this.state='idle';bgm.stop();cancelAnimationFrame(this.raf);this.cleanInputs();sfx.play('win');
     const{reward,bonuses}=calcReward(this.lv,this.hits,Date.now()-this.t0);
     P.cash+=reward;P.totalCash+=reward;P.cleared++;
     if(this.stageIndex<CFG.STAGES-1)P.stage=this.stageIndex+1;else if(this.lv<CFG.MAX_LVL){P.level=this.lv+1;P.stage=0}else{P.level=CFG.MAX_LVL+1;P.stage=0}
     saveP();cloudSave();showComplete(this.lv,this.stageIndex,reward,bonuses);refreshDash();
   }
-  lose(){this.state='idle';cancelAnimationFrame(this.raf);this.cleanInputs();sfx.play('fail');showFail('Your aircraft was destroyed')}
+  lose(){this.state='idle';bgm.stop();cancelAnimationFrame(this.raf);this.cleanInputs();sfx.play('fail');showFail('Your aircraft was destroyed')}
 }
 
 /* ===== EVENT BINDINGS ===== */
@@ -554,17 +592,18 @@ function bind(){
   $('btn-profile-back').onclick=()=>showScr('dashboard-screen');
   $('btn-settings-back').onclick=()=>showScr('dashboard-screen');
 
-  $('btn-start-stage').onclick=()=>{sfx.init();showScr('game-screen');game=new Game($('game-canvas'));game.init(pLvl,pStg);setTimeout(()=>{if(game?.state==='playing')game.rs()},220);$('hud-cash').textContent=P.cash.toLocaleString()};
+  $('btn-start-stage').onclick=()=>{sfx.init();showScr('game-screen');game=new Game($('game-canvas'));game.init(pLvl,pStg);bgm.play();setTimeout(()=>{if(game?.state==='playing')game.rs()},220);$('hud-cash').textContent=P.cash.toLocaleString()};
   $('btn-pause').onclick=()=>{if(game)game.pause()};
   $('btn-resume').onclick=()=>{if(game)game.resume()};
   $('btn-quit-stage').onclick=()=>{if(game)game.quit()};
 
   $('btn-next-stage').onclick=()=>{let nl=pLvl,ns=pStg+1;if(ns>=CFG.STAGES){nl++;ns=0}showPrestage(nl,ns)};
   $('btn-complete-levels').onclick=()=>{renderLevels();showScr('level-select-screen')};
-  $('btn-retry').onclick=()=>{sfx.init();showScr('game-screen');game=new Game($('game-canvas'));game.init(pLvl,pStg);setTimeout(()=>{if(game?.state==='playing')game.rs()},220);$('hud-cash').textContent=P.cash.toLocaleString()};
+  $('btn-retry').onclick=()=>{sfx.init();showScr('game-screen');game=new Game($('game-canvas'));game.init(pLvl,pStg);bgm.play();setTimeout(()=>{if(game?.state==='playing')game.rs()},220);$('hud-cash').textContent=P.cash.toLocaleString()};
   $('btn-fail-levels').onclick=()=>{renderLevels();showScr('level-select-screen')};
 
-  $('btn-sfx-toggle').onclick=function(){const on=this.dataset.on==='true';this.dataset.on=String(!on);sfx.on=!on};
+  $('btn-sfx-toggle').onclick=()=>{sfx.on=!sfx.on;saveAudioPrefs();syncAudioToggles()};
+  $('btn-music-toggle').onclick=()=>{bgm.on=!bgm.on;if(bgm.on&&game?.state==='playing')bgm.play();else bgm.stop();saveAudioPrefs();syncAudioToggles()};
   $('btn-vib-toggle').onclick=function(){this.dataset.on=String(this.dataset.on!=='true')};
   $('btn-reset-data').onclick=()=>{if(confirm('Reset all progress? Cannot be undone.')){P=defP();saveP();doLogout()}};
 
@@ -578,6 +617,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   let lt=performance.now();
   (function a(t){starsBg.up(Math.min((t-lt)/1000,.05));lt=t;requestAnimationFrame(a)})(lt);
   bind();
+  loadAudioPrefs();syncAudioToggles();
   if(P.email){refreshDash();showScr('dashboard-screen')}
   if(FB_CONFIG.apiKey)loadFirebase().then(()=>{if(fbReady){
     fbAuth.onAuthStateChanged(async u=>{if(u){const c=await cloudLoad();if(c){Object.assign(P,c);saveP();refreshDash()}}});
