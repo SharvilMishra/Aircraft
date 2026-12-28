@@ -55,8 +55,18 @@ const ED={basic:{sp:2,sz:14,col:'#ff5252',sh:false,sc:10},zigzag:{sp:1.5,sz:14,c
   shooter:{sp:1.2,sz:18,col:'#ff6e40',sh:true,fR:2200,sc:25},tank:{sp:.8,sz:24,col:'#ff1744',sh:false,sc:30},
   mothership:{sp:.4,sz:56,col:'#c52c62',sh:true,fR:900,sc:200}};
 const ENEMY_ART=Object.fromEntries(Object.keys(ED).map(type=>{
-  const image=new Image();image.src='art/'+type+'.svg';return [type,image];
+  const image=new Image();image.src='art/'+type+'.png';return [type,image];
 }));
+const ENEMY_VARIANTS={
+  asteroid:['asteroid','asteroid-2','asteroid-3'],
+  zigzag:['zigzag','zigzag-2'],
+  basic:['basic','scout-alt'],
+  shooter:['shooter','shooter-alt'],
+  tank:['tank','tank-alt']
+};
+const ENEMY_VARIANT_ART=Object.fromEntries(Object.entries(ENEMY_VARIANTS).map(([type,names])=>
+  [type,names.map(name=>{const image=new Image();image.src='art/'+name+'.png';return image})]
+));
 
 /* ===== AUDIO ENGINE ===== */
 class Sfx{
@@ -285,6 +295,7 @@ class Game{
   }
   spawn(d){
     const e=ED[d.t],margin=Math.min(e.sz+4,this.w*.2),en={t:d.t,x:margin+Math.random()*Math.max(1,this.w-2*margin),y:-e.sz,hp:d.hp,mhp:d.hp,sp:e.sp+this.lv*.05,sz:e.sz,col:e.col,sh:e.sh,fR:e.fR||0,fT:e.fR||0,sc:e.sc,amp:Math.min(e.amp||0,this.w*.28),frq:e.fr||0,ph:Math.random()*6.28,rot:Math.random()*6.28,rotSp:(Math.random()*.9+.35)*(Math.random()<.5?-1:1),bx:0};
+    en.artVariant=ENEMY_VARIANT_ART[d.t]?Math.floor(Math.random()*ENEMY_VARIANT_ART[d.t].length):0;
     en.bx=en.x;this.en.push(en);
   }
   loop(ts){
@@ -469,7 +480,7 @@ class Game{
   }
   drEn(cx,e){
     const s=e.sz,now=performance.now()/1000;cx.save();cx.translate(e.x,e.y);cx.rotate(e.t==='zigzag'?Math.sin(e.ph)*.3:e.t==='asteroid'?e.rot:0);cx.lineJoin='round';cx.shadowColor=e.col;cx.shadowBlur=e.t==='mothership'?18:10;
-    const art=ENEMY_ART[e.t];
+    const art=ENEMY_VARIANT_ART[e.t]?.[e.artVariant]||ENEMY_ART[e.t];
     if(art?.complete&&art.naturalWidth){
       const size=s*2.35;cx.drawImage(art,-size/2,-size/2,size,size);cx.shadowBlur=0;
       if(e.t==='mothership'){
